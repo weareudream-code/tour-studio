@@ -1,0 +1,658 @@
+<title>Udreament Tour Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Marcellus&family=Figtree:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: app shell. Left rail = houses; main = one house as a vertical production line of stage cards. */
+/* Layout: a designer's studio board. Rail of houses with arched cover photos; each house opens like a listing sheet, then a production line of stations. Materials: plaster, stone, oak, olive, brass. */
+:root{
+  --bg:#ecebe6; --surface:#faf9f6; --sunken:#f2f1ec; --ink:#23241f; --muted:#6c6b62; --line:#dcd9d0;
+  --accent:#40593c; --accent-ink:#f7f6f1; --accent-soft:#e1e7dc; --brass:#a8823f; --oak:#b98d5f; --grid:rgba(64,89,60,.07);
+  --ok:#40593c; --ok-soft:#e1e7dc; --run:#a8823f; --run-soft:#f3ead9; --rev:#6b5a8c; --rev-soft:#ebe6f2; --req:#3d5f7a; --req-soft:#e1e9ef; --wait:#85847a; --wait-soft:#ecebe6; --bad:#a7432f; --bad-soft:#f5e2dc;
+  --display:'Marcellus','Iowan Old Style','Palatino Linotype',Georgia,serif; --body:'Figtree',ui-sans-serif,system-ui,sans-serif; --mono:'DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#151613; --surface:#1d1e1a; --sunken:#181915; --ink:#ebe9e2; --muted:#a3a196; --line:#2e2f29;
+  --accent:#9cb893; --accent-ink:#151613; --accent-soft:#273225; --brass:#d2ac68; --oak:#c99d6f; --grid:rgba(156,184,147,.06);
+  --ok:#9cb893; --ok-soft:#273225; --run:#d2ac68; --run-soft:#352b18; --rev:#b4a3d6; --rev-soft:#2a2536; --req:#8fb3cf; --req-soft:#1f2a33; --wait:#8d8c82; --wait-soft:#22231f; --bad:#e58f7b; --bad-soft:#3a201a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#151613; --surface:#1d1e1a; --sunken:#181915; --ink:#ebe9e2; --muted:#a3a196; --line:#2e2f29;
+  --accent:#9cb893; --accent-ink:#151613; --accent-soft:#273225; --brass:#d2ac68; --oak:#c99d6f; --grid:rgba(156,184,147,.06);
+  --ok:#9cb893; --ok-soft:#273225; --run:#d2ac68; --run-soft:#352b18; --rev:#b4a3d6; --rev-soft:#2a2536; --req:#8fb3cf; --req-soft:#1f2a33; --wait:#8d8c82; --wait-soft:#22231f; --bad:#e58f7b; --bad-soft:#3a201a; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background-color:var(--bg);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:var(--ink);font:15px/1.55 var(--body);margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:100%}
+@media (max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- rail ---- */
+.rail{border-right:1px solid var(--line);background:var(--surface);padding-block:22px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:18px;display:flex;flex-direction:column;gap:18px;position:sticky;top:0;height:100vh;overflow:auto}
+@media (max-width:860px){.rail{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding-right:max(18px,env(safe-area-inset-right,0px))}}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:36px;height:40px;border-radius:18px 18px 4px 4px;background:var(--accent);display:grid;place-items:center;flex:none}
+.mark svg{width:20px;height:20px}
+.brand b{font:400 22px/1 var(--display);letter-spacing:.01em;display:block}
+.brand small{font:500 11px/1.2 var(--mono);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.btn{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:9px 14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;line-height:1.2}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.label{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--brass)}
+.houses{display:flex;flex-direction:column;gap:8px}
+.house{appearance:none;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px;cursor:pointer;display:grid;grid-template-columns:54px minmax(0,1fr);gap:4px 12px;width:100%;align-items:center}
+.house .cv{grid-row:1/4;width:54px;height:66px;border-radius:27px 27px 6px 6px;overflow:hidden;background:var(--sunken);border:1px solid var(--line)}
+.house .cv img{width:100%;height:100%;object-fit:cover;display:block}
+.house:hover{border-color:var(--muted)}
+.house.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.house .a{font:400 16px/1.2 var(--display);overflow-wrap:anywhere}
+.house .m{font:12px/1.2 var(--mono);color:var(--muted)}
+.dots{display:flex;gap:4px}
+.dots i{flex:1;height:5px;border-radius:3px;background:var(--wait-soft);border:1px solid var(--line)}
+.dots i.done{background:var(--ok);border-color:var(--ok)} .dots i.running{background:var(--run);border-color:var(--run)} .dots i.review{background:var(--rev);border-color:var(--rev)} .dots i.requested{background:var(--req);border-color:var(--req)} .dots i.skipped{background:transparent;border-style:dashed}
+.agent{display:grid;gap:8px}
+.agent+.agent{border-top:1px solid var(--line);padding-top:12px}
+.ag-h{display:flex;align-items:center;gap:10px;min-width:0}
+.ag-i{width:30px;height:30px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font:600 12px/1 var(--mono);flex:none}
+.ag-t{min-width:0;flex:1}
+.ag-t b{display:block;font-weight:600;font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.ag-t span{display:block;font:12px/1.3 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.ag-n{font:500 11px/1 var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 7px}
+.ag-add{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:12.5px;cursor:pointer;padding:2px 0;text-align:left}
+.ag-add:hover{text-decoration:underline}
+.agent .house{margin-left:0}
+.newagent{display:grid;gap:12px;border:1px dashed var(--line);border-radius:11px;padding:12px;background:var(--sunken)}
+.hero .agsel{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+.hero .agsel select{border:1px solid var(--line);background:var(--sunken);border-radius:8px;padding:6px 8px;font-size:13px;max-width:100%}
+.empty-rail{color:var(--muted);font-size:13px;border:1px dashed var(--line);border-radius:11px;padding:14px}
+.howto{margin-top:auto;border-top:1px solid var(--line);padding-top:14px;font-size:13px;color:var(--muted);display:grid;gap:8px}
+.howto ol{margin:0;padding-left:18px;display:grid;gap:4px}
+
+/* ---- main ---- */
+main{padding-block:26px 60px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));min-width:0}
+@media (min-width:861px){main{padding-left:34px;padding-right:max(34px,env(safe-area-inset-right,0px))}}
+.wrap{max-width:1040px;margin:0 auto;display:grid;gap:22px}
+.notice{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:14px 16px;color:var(--muted);font-size:14px}
+.notice.bad{border-color:var(--bad);background:var(--bad-soft);color:var(--ink)}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:24px;align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:24px}
+@media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.hero .cover{order:-1;max-width:220px}}
+.hero h1{font:400 clamp(30px,4.4vw,46px)/1.05 var(--display);letter-spacing:.005em;margin:8px 0 16px;text-wrap:balance}
+.eyebrow{font:500 11.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+.specs{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.spec{padding:12px 22px 12px 0;margin-right:22px;border-right:1px solid var(--line);display:grid;gap:2px}
+.spec:last-child{border-right:0;margin-right:0}
+.spec b{font:400 28px/1 var(--display)}
+.spec span{font:500 10.5px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.who{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:14px;color:var(--muted)}
+.who b{color:var(--ink);font-weight:600}
+.cover{aspect-ratio:4/5;border-radius:130px 130px 14px 14px;overflow:hidden;background:var(--sunken);border:1px solid var(--line);position:relative;max-width:100%}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover .ph{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--muted);font-size:13px}
+.cover .vs{position:absolute;left:10px;bottom:10px;font:500 10px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;background:rgba(20,20,16,.6);color:#f4f2ec;padding:5px 7px;border-radius:5px}
+.headact{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--accent);color:var(--accent-ink);border-radius:var(--r);padding:14px 18px}
+.run .t{font-size:14px;line-height:1.45}
+.run code{font:500 13px/1.4 var(--mono);background:color-mix(in srgb,var(--accent-ink) 16%,transparent);padding:3px 7px;border-radius:6px;overflow-wrap:anywhere}
+.run .btn{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink)}
+@media (max-width:560px){.run{grid-template-columns:minmax(0,1fr)}}
+
+/* production line */
+.line{display:grid;gap:0;position:relative}
+.stage{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;position:relative}
+.stage::before{content:"";position:absolute;left:21px;top:50px;bottom:-4px;width:2px;background:var(--line)}
+.stage:last-child::before{display:none}
+.node{width:44px;height:50px;border-radius:22px 22px 6px 6px;display:grid;place-items:center;background:var(--surface);border:2px solid var(--line);font:600 13px/1 var(--mono);color:var(--muted);position:relative;z-index:1}
+.node svg{width:20px;height:20px}
+.stage[data-s="done"] .node{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.stage[data-s="running"] .node{border-color:var(--run);color:var(--run);background:var(--run-soft)}
+.stage[data-s="review"] .node{border-color:var(--rev);color:var(--rev);background:var(--rev-soft)}
+.stage[data-s="requested"] .node{border-color:var(--req);color:var(--req);background:var(--req-soft)}
+.stage[data-s="running"] .node::after{content:"";position:absolute;inset:-6px;border-radius:26px 26px 9px 9px;border:2px solid var(--run);opacity:.35;animation:pulse 1.6s ease-out infinite}
+@keyframes pulse{from{transform:scale(.85);opacity:.5}to{transform:scale(1.15);opacity:0}}
+@media (prefers-reduced-motion:reduce){.stage[data-s="running"] .node::after{animation:none}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px 20px;margin-bottom:16px;display:grid;gap:14px;min-width:0}
+.card.open{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.ch{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.ch h2{font:400 23px/1.15 var(--display);margin:2px 0 0;letter-spacing:.005em}
+.ch p{margin:3px 0 0;color:var(--muted);font-size:14px;max-width:62ch}
+.chips{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.chip{font:500 12px/1 var(--mono);padding:6px 9px;border-radius:999px;border:1px solid transparent;white-space:nowrap}
+.chip.cost{border-color:var(--line);color:var(--muted)}
+.st-waiting{background:var(--wait-soft);color:var(--wait)} .st-requested{background:var(--req-soft);color:var(--req)} .st-running{background:var(--run-soft);color:var(--run)} .st-review{background:var(--rev-soft);color:var(--rev)} .st-done{background:var(--ok-soft);color:var(--ok)} .st-skipped{background:transparent;border-color:var(--line);color:var(--muted)}
+.cnote{border-left:3px solid var(--brass);background:var(--sunken);padding:9px 12px;border-radius:0 8px 8px 0;font-size:14px}
+.cnote .who{font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.need{font-size:13px;color:var(--muted)}
+
+/* inputs */
+.drops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.drops{grid-template-columns:minmax(0,1fr)}}
+.drop{border:1.5px dashed var(--line);border-radius:11px;padding:14px;display:grid;gap:10px;background:var(--sunken);min-width:0;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop .dt{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.drop .dt b{font-weight:600}
+.drop .hint{font-size:12.5px;color:var(--muted)}
+.drop input[type=file]{display:none}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.th{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line);max-width:100%}
+.th img,.th video{width:100%;height:100%;object-fit:cover;display:block}
+.th .x{position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;font-size:13px;line-height:22px;padding:0}
+.th .vid{position:absolute;left:4px;bottom:4px;font:500 10px/1 var(--mono);background:rgba(0,0,0,.6);color:#fff;padding:3px 5px;border-radius:4px}
+.th.pdf{display:grid;place-items:center;font:600 12px var(--mono);color:var(--muted);background:var(--surface);border:1px solid var(--line)}
+.vlink{display:flex;gap:6px;min-width:0}
+.vlink input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 9px;font-size:13px}
+.th.lnk{background:var(--surface);border:1px solid var(--line)}
+.th.lnk a{position:absolute;inset:0;display:grid;place-content:center;gap:4px;text-align:center;padding:6px;color:var(--accent);text-decoration:none}
+.th.lnk b{font:600 11px/1 var(--mono);letter-spacing:.08em}
+.th.lnk span{font:11px/1.2 var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.prog{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.err{color:var(--bad);font-size:13px}
+
+/* outputs */
+.outs{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.out{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--sunken);display:grid;min-width:0}
+.out img,.out video{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:var(--line);max-width:100%}
+.out .cap{padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.out .cap span{color:var(--muted);font:12px var(--mono)}
+.out.wide{grid-column:1/-1}
+.cmp{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--line);cursor:ew-resize;user-select:none;touch-action:pan-y;max-width:100%}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;aspect-ratio:auto}
+.cmp .after{clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .bar{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.cmp .bar::after{content:"⟷";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#fff;color:#14181d;display:grid;place-items:center;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.cmp .tag{position:absolute;top:8px;font:500 10.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;background:rgba(0,0,0,.6);color:#fff;padding:5px 7px;border-radius:5px}
+.cmp .tag.l{left:8px}.cmp .tag.r{right:8px}
+.links{display:grid;gap:8px}
+.lk{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--sunken);text-decoration:none;color:inherit;min-width:0}
+.lk:hover{border-color:var(--accent)}
+.lk b{font-weight:600}
+.lk span{color:var(--muted);font:12px var(--mono);overflow-wrap:anywhere}
+.lk .go{color:var(--accent);font-weight:600;white-space:nowrap}
+.empty-out{border:1px dashed var(--line);border-radius:10px;padding:14px;color:var(--muted);font-size:13.5px}
+
+/* deliver */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:700px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.field{display:grid;gap:5px;min-width:0}
+.field label{font:500 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--sunken);border-radius:9px;padding:9px 11px;width:100%;min-width:0}
+.field textarea{min-height:130px;resize:vertical;line-height:1.5}
+.pay{display:flex;gap:6px;flex-wrap:wrap}
+.pay button{appearance:none;border:1px solid var(--line);background:var(--sunken);border-radius:999px;padding:7px 12px;cursor:pointer;font-size:13px;font-weight:600}
+.pay button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+/* staging */
+.stylegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.sty{appearance:none;text-align:left;border:1px solid var(--line);background:var(--sunken);border-radius:10px;padding:10px 12px;cursor:pointer;display:grid;gap:2px;min-width:0}
+.sty b{font-weight:600;font-size:14px}
+.sty span{font-size:12px;color:var(--muted);line-height:1.35}
+.sty:hover{border-color:var(--muted)}
+.sty.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:inset 0 0 0 1px var(--accent)}
+.sty b{font-family:var(--display);font-weight:400;font-size:16px}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pkw{display:grid;gap:6px;min-width:0}
+.pkw select{border:1px solid var(--line);background:var(--sunken);border-radius:8px;padding:6px 8px;font-size:13px;width:100%}
+.pk{position:relative;display:block;aspect-ratio:4/5;border-radius:70px 70px 10px 10px;overflow:hidden;cursor:pointer;border:2px solid var(--accent);max-width:100%}
+.pk img{width:100%;height:100%;object-fit:cover;display:block}
+.pk.off{border-color:var(--line)} .pk.off img{opacity:.45;filter:grayscale(.6)}
+.pkc{position:absolute;left:50%;transform:translateX(-50%);bottom:8px;display:flex;gap:6px;align-items:center;background:rgba(0,0,0,.62);color:#fff;font:500 11px/1 var(--mono);padding:5px 7px;border-radius:6px}
+.pkc input{margin:0;accent-color:var(--accent)}
+.cost{font:500 13px/1.4 var(--mono);color:var(--ink);background:var(--sunken);border:1px solid var(--line);border-radius:9px;padding:9px 12px}
+
+/* new-house dialog */
+.sheet{position:fixed;inset:0;background:rgba(10,12,16,.45);display:grid;place-items:center;z-index:30;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px}
+.sheet form{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;width:min(560px,100%);display:grid;gap:14px;max-height:100%;overflow:auto}
+.sheet h2{font:400 26px/1.1 var(--display);margin:0}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:40;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.skeleton{display:grid;gap:12px}
+.skeleton div{height:90px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line)}
+.welcome{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:26px;display:grid;gap:16px}
+.welcome h1{font:400 clamp(28px,4vw,42px)/1.08 var(--display);margin:0;text-wrap:balance}
+.welcome p{margin:0;color:var(--muted);max-width:62ch}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:500 12.5px var(--mono);color:var(--muted)}
+.flow span{border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:var(--sunken);color:var(--ink)}
+</style>
+
+<div class="app">
+  <aside class="rail" aria-label="Agents and houses">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><circle cx="12" cy="14.5" r="2.6"/></svg></div>
+      <div><b>Tour Studio</b><small>Udreament · virtual tours</small></div>
+    </div>
+    <button class="btn primary" id="newBtn" type="button">+ New house</button>
+    <div class="label">Agents &amp; houses</div>
+    <div class="houses" id="houses"><div class="empty-rail">Your houses appear here. Add one with “New house”.</div></div>
+    <div class="howto">
+      <div class="label">How it works</div>
+      <ol>
+        <li>Add a house and drop in its photos, video and floor plan.</li>
+        <li>Press <b>Request</b> on the steps you want.</li>
+        <li>Paste the line in the green bar into Claude Code. It runs the steps and results appear here on their own.</li>
+      </ol>
+    </div>
+  </aside>
+
+  <main>
+    <div class="wrap" id="view">
+      <div class="skeleton" aria-hidden="true"><div></div><div></div><div></div></div>
+    </div>
+  </main>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <form id="newForm">
+    <h2>New house</h2>
+    <div class="field"><label for="f_address">Street address</label><input id="f_address" required placeholder="1234 Example St"></div>
+    <div class="grid2">
+      <div class="field"><label for="f_city">City and ZIP</label><input id="f_city" placeholder="Los Angeles 90065"></div>
+      <div class="field"><label for="f_client">Client type</label><select id="f_client"><option>Real estate agent</option><option>Airbnb host</option><option>Homeowner</option></select></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="f_beds">Beds · Baths · Sq ft</label><input id="f_beds" placeholder="3 · 2 · 912"></div>
+      <div class="field"><label for="f_listing">Listing link</label><input id="f_listing" type="url" placeholder="https://www.zillow.com/…"></div>
+    </div>
+    <div class="field"><label for="f_agent">Agent or company</label><select id="f_agent"></select></div>
+    <div class="newagent" id="newAgent" hidden>
+      <div class="grid2">
+        <div class="field"><label for="a_name">Agent name</label><input id="a_name" placeholder="Tracy B Do"></div>
+        <div class="field"><label for="a_company">Company / brokerage</label><input id="a_company" placeholder="Coldwell Banker"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="a_phone">Phone</label><input id="a_phone" type="tel" placeholder="323-842-4001"></div>
+        <div class="field"><label for="a_email">Email</label><input id="a_email" type="email" placeholder="tracy@example.com"></div>
+      </div>
+    </div>
+    <div class="actions" style="justify-content:flex-end"><button class="btn ghost" type="button" id="cancelNew">Cancel</button><button class="btn primary" type="submit">Create house</button></div>
+    <div class="err" id="newErr" hidden></div>
+  </form>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const STAGES = [
+  { id:'inputs',  n:'1', name:'Inputs', desc:'Listing photos, a walkthrough video and the floor plan. Everything else is built from these.', cost:'Free', icon:'<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>' },
+  { id:'sharpen', n:'2', name:'Sharpen', desc:'Free AI upscaling (Real-ESRGAN) makes every photo crisp at 2× resolution. With only a video, Claude takes the clearest frame of each room from it and sharpens those. Drag the slider to compare.', cost:'Free', needs:'photos', icon:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5M11 8v6M8 11h6"/>' },
+  { id:'staging', n:'3', name:'Virtual staging', desc:'AI furnishes empty or dated rooms in the style you pick. It keeps the walls, windows, floor and camera angle exactly, and every result is labeled “Virtually staged”.', cost:'from free', needs:'photos', icon:'<path d="M4 18v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5"/><path d="M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3M4 18h16M6 18v2M18 18v2"/>' },
+  { id:'blender', n:'4', name:'3D build · Blender', desc:'Claude traces the floor plan into a 3D house (walls, doors, windows, furniture) and renders a 360° view of every room.', cost:'Free · ~1 hr', needs:'plan', icon:'<path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>' },
+  { id:'tour',    n:'5', name:'360° tour', desc:'Each 360° is made photo-real with AI, sharpened for free, seam-fixed and published as a tour with a floor-plan map, plus the free-walk 3D page.', cost:'≈6 credits / house', needs:'blender', icon:'<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="3.6" ry="8.5"/><path d="M3.5 12h17"/>' },
+  { id:'video',   n:'6', name:'Walkthrough video', desc:'A 1080p listing video with slow pushes and fades between the best rooms. A short AI motion clip can be added for the hero shot.', cost:'Free · AI clip ≈7.5', needs:'photos', icon:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>' },
+  { id:'deliver', n:'7', name:'Deliver & get paid', desc:'Links for the client, the price, a ready-to-send pitch and the payment status.', cost:'', icon:'<path d="M4 12.5 9 17.5 20 6.5"/>' },
+];
+const STATUS = { waiting:'Waiting', requested:'Requested', running:'Claude is working', review:'Ready to review', done:'Done', skipped:'Skipped' };
+const $ = (s, r=document) => r.querySelector(s);
+const el = (t, a={}, ...k) => { const e=document.createElement(t); for (const [x,v] of Object.entries(a)) { if (x==='class') e.className=v; else if (x==='text') e.textContent=v; else if (x==='html') e.innerHTML=v; else if (x.startsWith('on')) e.addEventListener(x.slice(2),v); else if (v!==undefined && v!==null && v!==false) e.setAttribute(x, v===true?'':v); } for (const c of k.flat()) if (c!=null) e.append(c.nodeType?c:document.createTextNode(c)); return e; };
+const blob = id => '/_blob/' + id;
+const fmtSize = b => b>1e6 ? (b/1e6).toFixed(1)+' MB' : Math.round(b/1e3)+' KB';
+let db=null, assets=null, user=null, canWrite=true;
+let agents=[], projects=[], cur=null, files=[], outs=[], unsubP=null, unsubF=null, unsubO=null;
+let busyUploads={photo:0,video:0,plan:0};
+
+function toast(m){ const t=$('#toast'); t.textContent=m; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,2600); }
+function copy(text){ const done=()=>toast('Copied'); try{ navigator.clipboard.writeText(text).then(done,()=>fallback()); }catch(e){ fallback(); } function fallback(){ const ta=el('textarea',{style:'position:fixed;opacity:0'}); ta.value=text; document.body.append(ta); ta.select(); try{document.execCommand('copy'); done();}catch(e){ toast('Select the text and copy it'); } ta.remove(); } }
+function stageStatus(p,id){ return (p.stages && p.stages[id] && p.stages[id].status) || 'waiting'; }
+function slug(s){ return (s||'house').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40) || 'house'; }
+
+/* ---------- rail ---------- */
+function renderRail(){
+  const h=$('#houses'); h.textContent='';
+  if (!projects.length && !agents.length){ h.append(el('div',{class:'empty-rail',text:'Your agents and their houses appear here. Add one with “New house”.'})); return; }
+  const houseBtn=p=>{ const d=p.data; return el('button',{class:'house'+(cur===p.id?' on':''),type:'button',onclick:()=>{ location.hash=p.id; }},
+      el('span',{class:'cv','aria-hidden':'true'}, d.cover? el('img',{src:blob(d.cover),alt:'',loading:'lazy'}) : null),
+      el('span',{class:'a',text:d.address||'Untitled house'}),
+      el('span',{class:'m',text:[d.city, d.client].filter(Boolean).join(' · ')}),
+      el('span',{class:'dots','aria-label':'Progress'}, STAGES.map(s=>el('i',{class:stageStatus(d,s.id),title:s.name+': '+STATUS[stageStatus(d,s.id)]})))
+    ); };
+  const groups=agents.map(a=>({a, list:projects.filter(p=>p.data.agentId===a.id)}));
+  const loose=projects.filter(p=>!agents.some(a=>a.id===p.data.agentId));
+  if (loose.length) groups.push({a:null, list:loose});
+  for (const {a,list} of groups){
+    const name=a? (a.data.name||a.data.company||'Agent') : 'No agent yet';
+    const sub=a? [a.data.name&&a.data.company, a.data.phone||a.data.email].filter(Boolean).join(' · ') : '';
+    const ini=a? name.split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase() : '–';
+    h.append(el('section',{class:'agent','aria-label':name},
+      el('div',{class:'ag-h'}, el('span',{class:'ag-i','aria-hidden':'true',text:ini}),
+        el('div',{class:'ag-t'}, el('b',{text:name}), sub? el('span',{text:sub}):null),
+        el('span',{class:'ag-n',title:'Houses',text:String(list.length)})),
+      list.map(houseBtn),
+      a&&canWrite? el('button',{class:'ag-add',type:'button',onclick:()=>openNew(a.id),text:'+ Add a house for '+(a.data.name||a.data.company||'this agent')}) : null
+    ));
+  }
+}
+const agentById=id=>agents.find(a=>a.id===id);
+const agentLabel=a=>[a.data.name, a.data.company].filter(Boolean).join(' · ')||'Agent';
+
+/* ---------- main view ---------- */
+function welcome(msg){
+  const v=$('#view'); v.textContent='';
+  if (msg) v.append(el('div',{class:'notice'+(msg.bad?' bad':''),text:msg.text}));
+  v.append(el('section',{class:'welcome'},
+    el('div',{class:'label',text:'Udreament · production line'}),
+    el('h1',{text:'Every house, from listing photos to a finished tour'}),
+    el('p',{text:'Each house moves through seven stations. You drop in the files and choose the steps. Claude does the heavy work (sharpening, Blender, AI, video) and posts the results back to the matching section.'}),
+    el('div',{class:'flow'}, STAGES.map((s,i)=>[el('span',{text:s.name}), i<STAGES.length-1?'→':null])),
+    db ? el('div',{class:'actions'}, el('button',{class:'btn primary',type:'button',onclick:openNew,text:'+ Add your first house'})) : null
+  ));
+}
+
+function render(){
+  // keep whatever the person is typing: remember the focused field and restore it after redrawing
+  const a=document.activeElement, keep = a && a.id && $('#view').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) ? {id:a.id, v:a.value, s:a.selectionStart, e:a.selectionEnd} : null;
+  draw();
+  if (keep){ const n=document.getElementById(keep.id); if (n){ n.value=keep.v; n.focus(); try{ n.setSelectionRange(keep.s,keep.e); }catch(e){} } }
+}
+function draw(){
+  const p = projects.find(x=>x.id===cur);
+  if (!p){ welcome(projects.length?{text:'Pick a house on the left, or add a new one.'}:null); return; }
+  const d=p.data, v=$('#view'); v.textContent='';
+  const sz=(d.size||'').split(/[·,\/|]/).map(x=>x.trim()).filter(Boolean);
+  const specs=[[sz[0],'Beds'],[sz[1],'Baths'],[sz[2],'Sq ft']].filter(x=>x[0]);
+  const cover = d.cover || (outs.find(o=>o.stage==='staging'&&o.asset)||{}).asset || (files.find(f=>f.kind==='photo')||{}).asset;
+  v.append(el('header',{class:'hero'},
+    el('div',{style:'min-width:0'},
+      el('div',{class:'eyebrow',text:[d.city, d.client].filter(Boolean).join('  ·  ')||'New listing'}),
+      el('h1',{text:d.address||'Untitled house'}),
+      specs.length? el('div',{class:'specs'}, specs.map(([n,l])=>el('div',{class:'spec'}, el('b',{text:n}), el('span',{text:l})))) : null,
+      (()=>{ const ag=agentById(d.agentId); const name=ag?ag.data.name:d.contact, co=ag?ag.data.company:'', ph=ag?(ag.data.phone||ag.data.email):d.phone;
+        return (name||co||ph)? el('div',{class:'who'}, el('span',{},'Agent ', el('b',{text:name||''})), co? el('span',{},'Company ', el('b',{text:co})):null, ph? el('span',{text:ph}):null) : null; })(),
+      canWrite? el('label',{class:'agsel'}, 'Belongs to', el('select',{id:'f_house_agent',onchange:e=>moveHouse(p,e.target.value)},
+        el('option',{value:'',text:'No agent yet',selected:!agentById(d.agentId)||undefined}),
+        agents.map(a=>el('option',{value:a.id,text:agentLabel(a),selected:d.agentId===a.id||undefined})))) : null,
+      el('div',{class:'headact'}, d.listing? el('a',{class:'btn small',href:d.listing,target:'_blank',rel:'noopener',text:'Open listing ↗'}):null)),
+    el('figure',{class:'cover',style:'margin:0'}, cover? [el('img',{src:blob(cover),alt:'Cover photo of '+(d.address||'the house')}), el('span',{class:'vs',text:'Virtually staged'})] : el('span',{class:'ph',text:'The cover photo appears once photos are added.'}))
+  ));
+  const cmd = `Run Tour Studio for “${d.address}” (house id ${p.id})`;
+  const requested = STAGES.filter(s=>stageStatus(d,s.id)==='requested').map(s=>s.name);
+  v.append(el('div',{class:'run'},
+    el('div',{class:'t'}, requested.length? `Requested: ${requested.join(', ')}. Paste this into Claude Code to start: ` : 'When you have requested the steps you want, paste this into Claude Code: ', el('code',{text:cmd})),
+    el('button',{class:'btn small',type:'button',onclick:()=>copy(cmd),text:'Copy'})
+  ));
+  const line=el('div',{class:'line'});
+  for (const s of STAGES) line.append(stageCard(p,s));
+  v.append(line);
+}
+
+function stageCard(p,s){
+  const d=p.data, st=stageStatus(d,s.id), info=(d.stages&&d.stages[s.id])||{};
+  const photos=files.filter(f=>f.kind==='photo'), video=files.filter(f=>f.kind==='video'), plan=files.filter(f=>f.kind==='plan');
+  const has={photos:photos.length||video.length, plan:plan.length, blender:stageStatus(d,'blender')==='done'||stageStatus(d,'blender')==='review'};
+  const blocked = s.needs && !has[s.needs];
+  const needTxt = {photos:'Add photos or a video first.', plan:'Add a floor plan first.', blender:'Finish the 3D build first.'}[s.needs];
+  const node=el('div',{class:'node','aria-hidden':'true',html: st==='done'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17.5 19 7"/></svg>':`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${s.icon}</svg>`});
+  const card=el('section',{class:'card'+(st==='requested'||st==='running'||st==='review'?' open':''),'aria-labelledby':'h_'+s.id});
+  card.append(el('div',{class:'ch'},
+    el('div',{style:'min-width:0'}, el('div',{class:'label',text:'Step '+s.n}), el('h2',{id:'h_'+s.id,text:s.name}), el('p',{text:s.desc})),
+    el('div',{class:'chips'}, s.cost? el('span',{class:'chip cost',text:s.cost}):null, el('span',{class:'chip st-'+st,text:STATUS[st]}))
+  ));
+  if (info.note) card.append(el('div',{class:'cnote'}, el('span',{class:'who',text:'Claude'+(info.updatedAt?' · '+new Date(info.updatedAt).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')}), info.note));
+
+  if (s.id==='inputs') card.append(inputsUI(p));
+  else if (s.id==='deliver') card.append(deliverUI(p));
+  else { if (s.id==='staging') card.append(stagingUI(p)); card.append(outputsUI(s.id, d)); }
+
+  if (s.id!=='inputs' && s.id!=='deliver'){
+    const act=el('div',{class:'actions'});
+    if (st==='waiting'||st==='skipped') act.append(el('button',{class:'btn primary small',type:'button',disabled:blocked||!canWrite,onclick:()=>setStage(p,s.id,'requested'),text:'Request this step'}));
+    if (st==='requested') act.append(el('button',{class:'btn small',type:'button',disabled:!canWrite,onclick:()=>setStage(p,s.id,'waiting'),text:'Cancel request'}));
+    if (st==='review') { act.append(el('button',{class:'btn primary small',type:'button',disabled:!canWrite,onclick:()=>setStage(p,s.id,'done'),text:'Approve'})); act.append(el('button',{class:'btn small',type:'button',disabled:!canWrite,onclick:()=>setStage(p,s.id,'requested','Redo requested'),text:'Ask for changes'})); }
+    if (st==='waiting') act.append(el('button',{class:'btn ghost small',type:'button',disabled:!canWrite,onclick:()=>setStage(p,s.id,'skipped'),text:'Skip'}));
+    if (blocked && (st==='waiting'||st==='skipped')) act.append(el('span',{class:'need',text:needTxt}));
+    card.append(act);
+  }
+  return el('div',{class:'stage','data-s':st}, node, card);
+}
+
+/* ---------- inputs ---------- */
+function inputsUI(p){
+  const kinds=[['photo','Photos','JPG, PNG, WebP or HEIC','image/jpeg,image/png,image/webp,image/heic',true],['video','Video','MP4, MOV or WebM','video/mp4,video/webm,video/quicktime',false],['plan','Floor plan','Image or PDF of the floor plan','image/jpeg,image/png,image/webp,application/pdf',false]];
+  const wrap=el('div',{class:'drops'});
+  for (const [k,title,hint,accept,multi] of kinds){
+    const list=files.filter(f=>f.kind===k);
+    const inp=el('input',{type:'file',accept,multiple:multi||undefined,id:'file_'+k,onchange:e=>{ upload(p,k,[...e.target.files]); e.target.value=''; }});
+    const box=el('div',{class:'drop'},
+      el('div',{class:'dt'}, el('b',{text:title+(list.length?` (${list.length})`:'')}), el('label',{class:'btn small',for:'file_'+k,text:'Add'})),
+      el('div',{class:'hint',text:assets?(list.length?hint:'Drop files here. '+hint):'Uploading needs edit access to this page.'}), inp);
+    if (busyUploads[k]) box.append(el('div',{class:'prog'},el('i',{style:'width:60%'})), el('div',{class:'hint',text:`Uploading ${busyUploads[k]} file${busyUploads[k]>1?'s':''}…`}));
+    const th=el('div',{class:'thumbs'});
+    if (k==='video' && canWrite){
+      const li=el('input',{type:'url',id:'f_vlink',placeholder:'or paste a link: YouTube, Vimeo, Zillow, Drive…','aria-label':'Video link'});
+      const add=async()=>{ const u=li.value.trim(); if(!u) return;
+        let host; try{ const x=new URL(u); if(!/^https?:$/.test(x.protocol)) throw 0; host=x.hostname.replace(/^www\./,''); }catch(e){ toast('That doesn’t look like a web link'); return; }
+        try{ await db.collection(`projects/${p.id}/files`).add({kind:'video', url:u, name:host, type:'link', at:new Date().toISOString()}); li.value='';
+          if (stageStatus(p.data,'inputs')==='waiting') await setStage(p,'inputs','done',null,true); toast('Link added'); }catch(e){ toast("Couldn't save the link"); } };
+      li.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+      box.append(el('div',{class:'vlink'}, li, el('button',{class:'btn small',type:'button',onclick:add,text:'Add link'})));
+    }
+    for (const f of list){
+      let inner;
+      if (f.type==='link'){
+        th.append(el('div',{class:'th lnk',title:f.url}, el('a',{href:f.url,target:'_blank',rel:'noopener'}, el('b',{text:'LINK'}), el('span',{text:f.name||'video'})), canWrite? el('button',{class:'x',type:'button','aria-label':'Remove link '+(f.name||''),onclick:()=>removeFile(p,f),text:'×'}):null));
+        continue;
+      }
+      if ((f.type||'').startsWith('video')) inner=[el('video',{src:blob(f.asset),muted:true,preload:'metadata'}), el('span',{class:'vid',text:'VIDEO'})];
+      else if (f.type==='application/pdf') inner=[el('span',{text:'PDF'})];
+      else inner=[el('img',{src:blob(f.asset),alt:f.name||'',loading:'lazy'})];
+      th.append(el('div',{class:'th'+(f.type==='application/pdf'?' pdf':''),title:`${f.name||''} · ${fmtSize(f.size||0)}`}, inner, assets&&canWrite? el('button',{class:'x',type:'button','aria-label':'Remove '+(f.name||'file'),onclick:()=>removeFile(p,f),text:'×'}):null));
+    }
+    if (list.length) box.append(th);
+    if (assets){
+      box.addEventListener('dragover',e=>{e.preventDefault(); box.classList.add('over');});
+      box.addEventListener('dragleave',()=>box.classList.remove('over'));
+      box.addEventListener('drop',e=>{e.preventDefault(); box.classList.remove('over'); upload(p,k,[...e.dataTransfer.files]);});
+    }
+    wrap.append(box);
+  }
+  return wrap;
+}
+async function upload(p,kind,list){
+  if (!assets){ toast('Uploading needs edit access to this page'); return; }
+  const ok=list.filter(f=>{ if (f.size>500*1024*1024){ toast(`${f.name} is over 500 MB.`); return false;} return true; });
+  if (!ok.length) return;
+  busyUploads[kind]+=ok.length; render(); let firstPhoto=null;
+  for (const f of ok){
+    try{
+      let type=f.type; if (!type && /\.pdf$/i.test(f.name)) type='application/pdf';
+      const r=await assets.upload(f, type?{type}:undefined);
+      if (kind==='photo' && !firstPhoto) firstPhoto=r.id;
+      await db.collection(`projects/${p.id}/files`).add({kind, asset:r.id, name:f.name, size:r.sizeBytes, type:r.contentType, at:new Date().toISOString()});
+    }catch(e){ toast(e&&e.code==='unsupported_type'?`${f.name}: that file type isn't supported`: e&&e.code==='quota_or_state'?'Storage is full. Remove some files first.':`Couldn't upload ${f.name}`); }
+    busyUploads[kind]--;
+  }
+  if (!p.data.cover && firstPhoto){ try{ await db.doc('projects/'+p.id).update({cover:firstPhoto}); }catch(e){} }
+  if (stageStatus(p.data,'inputs')==='waiting') await setStage(p,'inputs','done',null,true);
+  render();
+}
+async function removeFile(p,f){
+  try{ await db.doc(`projects/${p.id}/files/${f.id}`).delete(); if (f.asset){ try{ await assets.delete(f.asset);}catch(e){} } toast('Removed'); }catch(e){ toast("Couldn't remove that file"); }
+}
+
+/* ---------- outputs ---------- */
+function outputsUI(stage, d){
+  const list=outs.filter(o=>o.stage===stage).sort((a,b)=>(a.order??0)-(b.order??0));
+  const box=el('div',{style:'display:grid;gap:12px;min-width:0'});
+  const links=list.filter(o=>o.kind==='link');
+  if (links.length) box.append(el('div',{class:'links'}, links.map(o=>el('a',{class:'lk',href:o.url,target:'_blank',rel:'noopener'}, el('div',{style:'min-width:0'}, el('b',{text:o.label}), el('br'), el('span',{text:o.sub||''})), el('span',{class:'go',text:'Open ↗'})))));
+  const media=list.filter(o=>o.kind!=='link');
+  if (media.length){
+    const g=el('div',{class:'outs'});
+    for (const o of media){
+      if (o.kind==='compare') g.append(compareCard(o));
+      else if (o.kind==='video') g.append(el('figure',{class:'out'+(o.wide?' wide':''),style:'margin:0'}, el('video',{src:blob(o.asset),controls:true,preload:'metadata',playsinline:true}), el('figcaption',{class:'cap'}, el('b',{text:o.label||''}), el('span',{text:o.sub||''}))));
+      else g.append(el('figure',{class:'out'+(o.wide?' wide':''),style:'margin:0'}, el('img',{src:blob(o.asset),alt:o.label||'',loading:'lazy'}), el('figcaption',{class:'cap'}, el('b',{text:o.label||''}), el('span',{text:o.sub||''}))));
+    }
+    box.append(g);
+  }
+  if (!list.length) box.append(el('div',{class:'empty-out',text:'Results from Claude will show up here.'}));
+  return box;
+}
+function compareCard(o){
+  const c=el('div',{class:'cmp',role:'slider','aria-label':'Before and after: '+(o.label||''),'aria-valuemin':'0','aria-valuemax':'100','aria-valuenow':'50',tabindex:'0'},
+    el('img',{src:blob(o.before),alt:'Before',draggable:'false'}), el('img',{class:'after',src:blob(o.asset),alt:'After',draggable:'false'}), el('div',{class:'bar'}),
+    el('span',{class:'tag l',text:o.beforeLabel||'Before'}), el('span',{class:'tag r',text:o.afterLabel||'After'}));
+  const set=x=>{ const r=c.getBoundingClientRect(); const pct=Math.max(0,Math.min(100,(x-r.left)/r.width*100)); c.style.setProperty('--cut',pct+'%'); c.setAttribute('aria-valuenow',Math.round(pct)); };
+  let drag=false;
+  c.addEventListener('pointerdown',e=>{drag=true; c.setPointerCapture(e.pointerId); set(e.clientX);});
+  c.addEventListener('pointermove',e=>{ if(drag) set(e.clientX); });
+  c.addEventListener('pointerup',()=>drag=false);
+  c.addEventListener('keydown',e=>{ const v=+c.getAttribute('aria-valuenow'); if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ e.preventDefault(); const n=Math.max(0,Math.min(100,v+(e.key==='ArrowLeft'?-5:5))); c.style.setProperty('--cut',n+'%'); c.setAttribute('aria-valuenow',n);} });
+  return el('figure',{class:'out'+(o.wide?' wide':''),style:'margin:0'}, c, el('figcaption',{class:'cap'}, el('b',{text:o.label||''}), el('span',{text:o.sub||'drag to compare'})));
+}
+
+/* ---------- virtual staging ---------- */
+const STYLES = [
+  ['Modern','clean lines, neutral palette, light oak, black accents'],
+  ['Scandinavian','white and pale wood, wool textures, airy'],
+  ['Mid-century','walnut, tapered legs, mustard and teal accents'],
+  ['Japandi','low furniture, linen, natural wood, calm'],
+  ['Coastal','whites and soft blues, rattan, linen'],
+  ['Luxury','marble, brass, velvet, statement lighting'],
+  ['Farmhouse','warm wood, shiplap feel, cozy textiles'],
+  ['Airbnb cozy','warm lamps, plants, layered throws, photogenic'],
+];
+const ROOMS = ['Auto-detect','Living room','Bedroom','Primary bedroom','Kitchen','Dining room','Office','Kids room','Bathroom','Patio / yard'];
+const EXTRAS = [['declutter','Remove existing furniture first'],['paint','Refresh wall paint'],['dusk','Day to dusk (exteriors)'],['lights','Turn on lamps for warmth'],['plants','Add plants and decor']];
+const ENGINES = [['gpt','Best quality · GPT Image','0.25 credits / photo'],['kling','Kling image edit','Kling credits'],['qwen','Free · Qwen Image Edit','free, daily limit']];
+function stagingUI(p){
+  const d=p.data, cfg=Object.assign({style:'Modern',engine:'gpt',extras:[],photos:{},notes:''}, d.staging||{});
+  const photos=files.filter(f=>f.kind==='photo');
+  const box=el('div',{style:'display:grid;gap:14px;min-width:0'});
+  let t; const save=(patch)=>{ Object.assign(cfg,patch); clearTimeout(t); t=setTimeout(async()=>{ if(!canWrite) return; try{ await db.doc('projects/'+p.id).update({staging:cfg, updatedAt:new Date().toISOString()}); }catch(e){ toast("Couldn't save staging options"); } },500); renderCost(); };
+  // style
+  const styles=el('div',{class:'stylegrid',role:'radiogroup','aria-label':'Design style'}, STYLES.map(([n,desc])=>{
+    const b=el('button',{type:'button',role:'radio','aria-checked':String(cfg.style===n),class:'sty'+(cfg.style===n?' on':''),disabled:!canWrite,onclick:()=>{ styles.querySelectorAll('.sty').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-checked','false');}); b.classList.add('on'); b.setAttribute('aria-checked','true'); save({style:n}); }}, el('b',{text:n}), el('span',{text:desc}));
+    return b; }));
+  box.append(el('div',{class:'field'}, el('label',{text:'Style'}), styles));
+  // photos to stage
+  const pick=el('div',{class:'pickgrid'});
+  if (!photos.length) pick.append(el('div',{class:'empty-out',text:'Add photos in Inputs, then pick which rooms to stage here.'}));
+  for (const f of photos){
+    const pc=cfg.photos[f.id]||{on:true,room:'Auto-detect'};
+    const sel=el('select',{'aria-label':'Room type for '+(f.name||'photo'),disabled:!canWrite||undefined,onchange:e=>{ cfg.photos[f.id]={...(cfg.photos[f.id]||{on:true}),room:e.target.value}; save({}); }}, ROOMS.map(r=>el('option',{selected:pc.room===r||undefined,text:r})));
+    const cb=el('input',{type:'checkbox',checked:pc.on!==false||undefined,disabled:!canWrite||undefined,'aria-label':'Stage '+(f.name||'photo'),onchange:e=>{ cfg.photos[f.id]={...(cfg.photos[f.id]||{room:'Auto-detect'}),on:e.target.checked}; tile.classList.toggle('off',!e.target.checked); save({}); }});
+    const tile=el('label',{class:'pk'+(pc.on===false?' off':'')}, el('img',{src:blob(f.asset),alt:f.name||'',loading:'lazy'}), el('span',{class:'pkc'}, cb, el('span',{text:pc.on===false?'Skip':'Stage'})));
+    pick.append(el('div',{class:'pkw'}, tile, sel));
+  }
+  box.append(el('div',{class:'field'}, el('label',{text:'Photos to stage'}), pick));
+  // extras
+  const ex=el('div',{class:'pay'}, EXTRAS.map(([k,lab])=>el('button',{type:'button',class:cfg.extras.includes(k)?'on':'','aria-pressed':String(cfg.extras.includes(k)),disabled:!canWrite,onclick:e=>{ const on=!cfg.extras.includes(k); cfg.extras=on?[...cfg.extras,k]:cfg.extras.filter(x=>x!==k); e.currentTarget.classList.toggle('on',on); e.currentTarget.setAttribute('aria-pressed',String(on)); save({}); },text:lab})));
+  box.append(el('div',{class:'field'}, el('label',{text:'Extras'}), ex));
+  // engine
+  const eng=el('div',{class:'pay'}, ENGINES.map(([k,lab])=>el('button',{type:'button',class:cfg.engine===k?'on':'',disabled:!canWrite,onclick:e=>{ eng.querySelectorAll('button').forEach(x=>x.classList.remove('on')); e.currentTarget.classList.add('on'); save({engine:k}); },text:lab})));
+  box.append(el('div',{class:'field'}, el('label',{text:'AI model'}), eng));
+  const notes=el('textarea',{id:'f_stagenotes',placeholder:'Anything specific? e.g. “gray sectional in the living room, queen bed with a wood headboard, keep the existing rug.”',style:'min-height:70px'}); notes.value=cfg.notes||'';
+  notes.addEventListener('input',()=>save({notes:notes.value}));
+  box.append(el('div',{class:'field'}, el('label',{for:'f_stagenotes',text:'Notes for Claude'}), notes));
+  const cost=el('div',{class:'cost'});
+  function renderCost(){ const n=photos.filter(f=>(cfg.photos[f.id]||{on:true}).on!==false).length; const e=ENGINES.find(x=>x[0]===cfg.engine)||ENGINES[0];
+    const per = cfg.engine==='gpt' ? 0.25*(cfg.extras.includes('declutter')?2:1) : 0;
+    cost.textContent = `${n} photo${n===1?'':'s'} · ${cfg.style} style · ${cfg.engine==='gpt' ? '≈'+(n*per).toFixed(2)+' credits' : e[2]}${cfg.extras.includes('declutter')&&cfg.engine==='gpt'?' (removing furniture first doubles it)':''}`; }
+  renderCost(); box.append(cost);
+  return box;
+}
+
+/* ---------- deliver ---------- */
+function deliverUI(p){
+  const d=p.data, box=el('div',{style:'display:grid;gap:14px;min-width:0'});
+  const linkOuts=outs.filter(o=>o.kind==='link');
+  box.append(el('div',{class:'field'}, el('label',{text:'Client links'}), linkOuts.length? el('div',{class:'links'}, linkOuts.map(o=>el('div',{class:'lk'}, el('div',{style:'min-width:0'}, el('b',{text:o.label}), el('br'), el('span',{text:o.url})), el('button',{class:'btn small',type:'button',onclick:()=>copy(o.url),text:'Copy link'})))) : el('div',{class:'empty-out',text:'The tour and video links appear here once they are built.'})));
+  const price=el('input',{id:'f_price',inputmode:'decimal',value:d.price||'',placeholder:'$299'});
+  const pkg=el('select',{id:'f_pkg'}, ['Starter · 360 tour + staged photos','Premium · + video + walkable 3D','Airbnb · staged photos + video','Free sample'].map(x=>el('option',{selected:d.package===x||undefined,text:x})));
+  const save=async()=>{ if(!canWrite) return; try{ await db.doc('projects/'+p.id).update({price:price.value.trim(), package:pkg.value, updatedAt:new Date().toISOString()}); toast('Saved'); }catch(e){ toast("Couldn't save"); } };
+  price.addEventListener('change',save); pkg.addEventListener('change',save);
+  box.append(el('div',{class:'grid2'}, el('div',{class:'field'}, el('label',{for:'f_pkg',text:'Package'}), pkg), el('div',{class:'field'}, el('label',{for:'f_price',text:'Price'}), price)));
+  const pay=el('div',{class:'pay',role:'group','aria-label':'Payment status'}, ['Not sent','Sent','Paid'].map(x=>el('button',{type:'button',class:(d.payment||'Not sent')===x?'on':'',disabled:!canWrite,onclick:async()=>{ try{ await db.doc('projects/'+p.id).update({payment:x}); if(x==='Paid') await setStage(p,'deliver','done',null,true); }catch(e){ toast("Couldn't save"); } },text:x})));
+  box.append(el('div',{class:'field'}, el('label',{text:'Status'}), pay));
+  const pitch=el('textarea',{id:'f_pitch',placeholder:'Claude writes a short pitch for the client here once the tour is ready. You can edit it.'}); pitch.value=d.pitch||'';
+  let pt; pitch.addEventListener('input',()=>{ clearTimeout(pt); pt=setTimeout(async()=>{ if(!canWrite) return; try{ await db.doc('projects/'+p.id).update({pitch:pitch.value}); }catch(e){} },900); });
+  box.append(el('div',{class:'field'}, el('label',{for:'f_pitch',text:'Message to the client'}), pitch, el('div',{class:'actions'}, el('button',{class:'btn small',type:'button',onclick:()=>copy(pitch.value),text:'Copy message'}), d.phone? el('span',{class:'need',text:'Send to: '+d.phone}):null)));
+  return box;
+}
+
+/* ---------- writes ---------- */
+async function setStage(p,id,status,note,quiet){
+  if(!canWrite){ toast('You can view this page but not change it'); return; }
+  const patch={stages:{[id]:{status, updatedAt:new Date().toISOString()}}, updatedAt:new Date().toISOString()};
+  if (note!==undefined && note!==null) patch.stages[id].note=note;
+  try{ await db.doc('projects/'+p.id).update(patch); if(!quiet) toast(status==='requested'?'Requested. Paste the green bar line into Claude Code.':STATUS[status]); }
+  catch(e){ toast("Couldn't save that change"); if(e&&e.code==='invalid_argument'){ canWrite=false; render(); } }
+}
+async function moveHouse(p,agentId){
+  const a=agentById(agentId);
+  const patch={agentId:agentId||null, updatedAt:new Date().toISOString()};
+  if (a){ patch.contact=a.data.name||a.data.company||''; patch.phone=a.data.phone||a.data.email||''; }
+  try{ await db.doc('projects/'+p.id).update(patch); toast(a?'Moved to '+agentLabel(a):'Moved to No agent yet'); }catch(e){ toast("Couldn't save"); }
+}
+function fillAgents(pick){
+  const s=$('#f_agent'); s.textContent='';
+  s.append(el('option',{value:'__new',text:'+ New agent or company'}));
+  for (const a of agents) s.append(el('option',{value:a.id,text:agentLabel(a)}));
+  s.append(el('option',{value:'',text:'No agent (homeowner or host)'}));
+  s.value = pick!==undefined ? pick : (agents.length ? agents[0].id : '__new');
+  $('#newAgent').hidden = s.value!=='__new';
+}
+function openNew(agentId){ fillAgents(typeof agentId==='string'?agentId:undefined); $('#sheet').hidden=false; $('#f_address').focus(); }
+$('#f_agent').addEventListener('change',e=>{ $('#newAgent').hidden=e.target.value!=='__new'; if(e.target.value==='__new') $('#a_name').focus(); });
+$('#newBtn').addEventListener('click',()=>openNew());
+$('#cancelNew').addEventListener('click',()=>$('#sheet').hidden=true);
+$('#sheet').addEventListener('click',e=>{ if(e.target.id==='sheet') $('#sheet').hidden=true; });
+$('#newForm').addEventListener('submit',async e=>{
+  e.preventDefault(); const err=$('#newErr'); err.hidden=true;
+  if (!db){ err.textContent='This page needs to be opened in Claude while signed in to save houses.'; err.hidden=false; return; }
+  const address=$('#f_address').value.trim(); if(!address) return;
+  const id=slug(address)+'-'+Math.random().toString(36).slice(2,6);
+  const stages={}; STAGES.forEach(s=>stages[s.id]={status:'waiting'});
+  let agentId=$('#f_agent').value||null, ag=agentById(agentId);
+  try{
+    if (agentId==='__new'){
+      const a={name:$('#a_name').value.trim(), company:$('#a_company').value.trim(), phone:$('#a_phone').value.trim(), email:$('#a_email').value.trim()};
+      if (!a.name && !a.company){ err.textContent='Add the agent’s name or company, or pick “No agent”.'; err.hidden=false; $('#a_name').focus(); return; }
+      agentId=slug(a.name||a.company)+'-'+Math.random().toString(36).slice(2,6);
+      const now=new Date().toISOString();
+      await db.doc('agents/'+agentId).set({...a, createdAt:now, updatedAt:now});
+      ag={id:agentId,data:a}; agents=[...agents, ag];
+    }
+    await db.doc('projects/'+id).set({address, city:$('#f_city').value.trim(), client:$('#f_client').value, size:$('#f_beds').value.trim(), listing:$('#f_listing').value.trim(), agentId:agentId||null, contact:ag?(ag.data.name||ag.data.company||''):'', phone:ag?(ag.data.phone||ag.data.email||''):'', stages, payment:'Not sent', createdAt:new Date().toISOString(), updatedAt:new Date().toISOString()});
+    $('#sheet').hidden=true; e.target.reset(); location.hash=id; toast('House added. Drop in the photos next.');
+  }catch(x){ err.textContent=x&&x.code==='invalid_argument'?'You can view this page but not add houses.':"Couldn't create the house. Try again."; err.hidden=false; }
+});
+
+/* ---------- data wiring ---------- */
+function watchProject(id){
+  if (unsubF) unsubF(); if (unsubO) unsubO(); files=[]; outs=[];
+  if (!db || !id) return;
+  try{
+    unsubF=db.collection(`projects/${id}/files`).onSnapshot(s=>{ files=s.docs.map(x=>({id:x.id,...x.data()})); render(); }, ()=>{});
+    unsubO=db.collection(`projects/${id}/outputs`).onSnapshot(s=>{ outs=s.docs.map(x=>({id:x.id,...x.data()})); render(); }, ()=>{});
+  }catch(e){}
+}
+function route(){
+  const id=decodeURIComponent((location.hash||'').slice(1));
+  const next = projects.some(p=>p.id===id) ? id : (projects[0]&&projects[0].id) || null;
+  if (next!==cur){ cur=next; watchProject(cur); }
+  renderRail(); render();
+}
+addEventListener('hashchange',route);
+
+(async function start(){
+  welcome();
+  try{ db = await claude.use('db'); }catch(e){ db=null; }
+  try{ assets = await claude.use('assets'); }catch(e){ assets=null; }
+  try{ user = await claude.use('user'); if (user){ const w=await user.can('data.write'); if (w===false) canWrite=false; } }catch(e){}
+  if (!db){ welcome({text:'Start the studio with: python3 studio/server.py'}); $('#newBtn').disabled=true; return; }
+  if (!canWrite) $('#newBtn').disabled=true;
+  const timer=setTimeout(()=>{ if(!projects.length) welcome({text:"Your houses can't be reached yet. They'll appear when the connection comes back."}); },10000);
+  db.collection('agents').orderBy('createdAt','asc').onSnapshot(s=>{ agents=s.docs.map(x=>({id:x.id,data:x.data()})); renderRail(); render(); }, ()=>{});
+  unsubP=db.collection('projects').orderBy('createdAt','desc').onSnapshot(s=>{
+    if(!s.metadata.fromCache) clearTimeout(timer);
+    projects=s.docs.map(x=>({id:x.id,data:x.data()}));
+    route();
+  }, e=>{ clearTimeout(timer); welcome({bad:true,text:"Couldn't load your houses. Reload the page to try again."}); });
+})();
+</script>

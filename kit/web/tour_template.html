@@ -1,0 +1,337 @@
+<title>4668 Cleland Ave Tour</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: full-bleed 360° viewer up top with floor-plan minimap and room dock; staged-photo gallery and tour notes below. */
+:root{
+  --bg:#f5f3ef;
+  --surface:#ffffff;
+  --ink:#1b1d1f;
+  --muted:#6b6d6f;
+  --line:#e2ded6;
+  --accent:#b5652f;
+  --accent-ink:#ffffff;
+  --glass:rgba(20,22,24,.62);
+  --glass-line:rgba(255,255,255,.16);
+  --glass-fg:#f6f3ee;
+  --display:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;
+  --body:'Hanken Grotesk',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#121314;--surface:#1b1c1e;--ink:#eeebe6;--muted:#a3a4a6;--line:#2c2d30;--accent:#d98a52;--accent-ink:#1b1206;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121314;--surface:#1b1c1e;--ink:#eeebe6;--muted:#a3a4a6;--line:#2c2d30;--accent:#d98a52;--accent-ink:#1b1206;color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+
+.viewer{position:relative;height:min(78vh,760px);min-height:440px;background:#0d0e0f;overflow:hidden}
+#pano{position:absolute;inset:0;touch-action:none;cursor:grab}
+#pano.drag{cursor:grabbing}
+#pano canvas{display:block;width:100%;height:100%}
+.hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:14px}
+.glass{background:var(--glass);border:1px solid var(--glass-line);color:var(--glass-fg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.title{pointer-events:auto;border-radius:14px;padding:11px 14px;max-width:24rem;min-width:0}
+.eyebrow{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#f0b48a;font-weight:600}
+.title h1{font-family:var(--display);font-weight:700;font-size:clamp(21px,4.4vw,28px);line-height:1.05;margin:5px 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.facts{font-family:var(--mono);font-size:11.5px;color:#c9c6c0;font-variant-numeric:tabular-nums}
+.room{border-radius:12px;padding:9px 12px;text-align:right}
+.room .l{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:#c9c6c0}
+.room .n{font-family:var(--display);font-size:17px;font-weight:500}
+
+.bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.dock{pointer-events:auto;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px;min-width:0}
+.dock::-webkit-scrollbar{display:none}
+.dock button{flex:0 0 auto;appearance:none;cursor:pointer;font:500 13px/1 var(--body);padding:10px 13px;border-radius:11px}
+.dock button.on{background:var(--glass-fg);color:#1b1d1f;border-color:var(--glass-fg)}
+.dock button:focus-visible,.dot:focus-visible,.planbtn:focus-visible{outline:2px solid #f0b48a;outline-offset:2px}
+
+.plan{pointer-events:auto;border-radius:14px;padding:8px;width:220px;flex:0 0 auto}
+.plan .wrap{position:relative;border-radius:8px;overflow:hidden;background:#fff}
+.plan img{display:block;width:100%;height:auto}
+.dot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:2px solid #fff;background:var(--accent);cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.dot.on{background:#1b1d1f;transform:scale(1.25)}
+.cone{position:absolute;width:0;height:0;pointer-events:none}
+.cone::before{content:"";position:absolute;left:-22px;top:-44px;width:44px;height:44px;background:radial-gradient(circle at 50% 100%,rgba(181,101,47,.55),rgba(181,101,47,0) 70%);clip-path:polygon(50% 100%,0 0,100% 0)}
+.planbtn{display:none;pointer-events:auto;appearance:none;cursor:pointer;font:600 12px/1 var(--body);padding:10px 12px;border-radius:11px}
+@media (max-width:620px){
+  .plan{display:none;position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:64px;width:200px}
+  .plan.open{display:block}
+  .planbtn{display:block}
+  .room{display:none}
+}
+.hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:12px;padding:10px 14px;font-size:13.5px;pointer-events:none;transition:opacity .6s;text-align:center;max-width:calc(100% - 48px)}
+.hint.gone{opacity:0}
+.hot{position:absolute;pointer-events:auto;transform:translate(-50%,-50%);appearance:none;cursor:pointer;border-radius:999px;padding:8px 12px 8px 30px;font:600 12.5px/1 var(--body);white-space:nowrap}
+.hot::before{content:"";position:absolute;left:9px;top:50%;width:13px;height:13px;margin-top:-6.5px;border-radius:50%;background:#f0b48a;box-shadow:0 0 0 4px rgba(240,180,138,.25)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:#0d0e0f;color:#a3a4a6;font-family:var(--mono);font-size:12px;transition:opacity .4s}
+.loading.gone{opacity:0;pointer-events:none}
+
+main{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:36px 56px;display:grid;gap:36px}
+.intro{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+.intro h2{font-family:var(--display);font-size:clamp(24px,3.4vw,34px);line-height:1.1;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);max-width:60ch}
+.spec{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.spec div{padding:13px 15px;border-bottom:1px solid var(--line)}
+.spec div:nth-child(odd){border-right:1px solid var(--line)}
+.spec div:nth-last-child(-n+2){border-bottom:0}
+.spec .k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.spec .v{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums;margin-top:2px}
+.sec h3{font-family:var(--display);font-weight:500;font-size:20px;margin:0 0 14px}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gallery figure{margin:0;display:grid;gap:7px}
+.gallery button{appearance:none;border:0;padding:0;cursor:zoom-in;border-radius:12px;overflow:hidden;background:var(--line);display:block}
+.gallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;transition:transform .5s}
+.gallery button:hover img{transform:scale(1.02)}
+.gallery figcaption{font-size:13px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);border-top:1px solid var(--line);padding-top:16px;display:flex;flex-wrap:wrap;gap:6px 20px;justify-content:space-between}
+.note b{color:var(--ink);font-weight:600}
+.lb{position:fixed;inset:0;background:rgba(10,10,11,.9);display:grid;place-items:center;z-index:20;padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.lb img{max-width:100%;max-height:100%;border-radius:8px}
+.lb button{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));appearance:none;border:1px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);color:#fff;border-radius:999px;padding:8px 14px;font:600 13px var(--body);cursor:pointer}
+@media (max-width:760px){.intro{grid-template-columns:1fr}.gallery{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.hint,.loading,.gallery img{transition:none}}
+</style>
+
+<section class="viewer" aria-label="360 degree tour">
+  <div id="pano"></div>
+  <div id="hots"></div>
+  <div class="hud">
+    <div class="top">
+      <div class="title glass">
+        <div class="eyebrow">Virtually staged 3D tour</div>
+        <h1>4668 Cleland Ave</h1>
+        <div class="facts">Los Angeles 90065 · 3 bd · 2 ba · 912 sq ft</div>
+      </div>
+      <div class="room glass" aria-live="polite"><div class="l">Viewing</div><div class="n" id="roomName">Living room</div></div>
+    </div>
+    <div class="bottom">
+      <nav class="dock" id="dock" aria-label="Rooms"></nav>
+      <button class="planbtn glass" id="planBtn" aria-expanded="false">Floor plan</button>
+      <div class="plan glass" id="plan">
+        <div class="wrap" id="planWrap"><img src="plan.png" alt="Floor plan of 4668 Cleland Ave"><div class="cone" id="cone"></div></div>
+      </div>
+    </div>
+  </div>
+  <div class="hint glass" id="hint">Drag to look around · tap a doorway or a label to walk there · W / ↑ to step forward</div>
+  <div class="loading" id="loading">Loading room…</div>
+</section>
+
+<main>
+  <section class="intro">
+    <div>
+      <h2>Walk through every room before the first showing</h2>
+      <p>Each room is a 360° view rendered from the home's published floor plan, so the walls, windows and room sizes match the real layout. Rooms are staged with modern furniture to help buyers picture living here.</p>
+    </div>
+    <div class="spec">
+      <div><div class="k">Bedrooms</div><div class="v">3</div></div>
+      <div><div class="k">Bathrooms</div><div class="v">2</div></div>
+      <div><div class="k">Living area</div><div class="v">912 sq ft</div></div>
+      <div><div class="k">360° rooms</div><div class="v">5</div></div>
+    </div>
+  </section>
+  <section class="sec">
+    <h3>Virtually staged photos</h3>
+    <div class="gallery">
+      <figure><button data-src="living.jpg" aria-label="Enlarge living room photo"><img src="living.jpg" alt="Staged living room looking toward the dining area" loading="lazy"></button><figcaption>Living room toward dining</figcaption></figure>
+      <figure><button data-src="dining.jpg" aria-label="Enlarge dining photo"><img src="dining.jpg" alt="Dining area with kitchen beyond" loading="lazy"></button><figcaption>Dining area and kitchen</figcaption></figure>
+      <figure><button data-src="primary.jpg" aria-label="Enlarge primary bedroom photo"><img src="primary.jpg" alt="Staged primary bedroom" loading="lazy"></button><figcaption>Primary bedroom</figcaption></figure>
+      <figure><button data-src="bed2.jpg" aria-label="Enlarge bedroom photo"><img src="bed2.jpg" alt="Staged second bedroom" loading="lazy"></button><figcaption>Bedroom two</figcaption></figure>
+    </div>
+  </section>
+  <p class="note"><span>Concept demo. Furniture is virtual staging and the view outside the windows is illustrative.</span><span>Tour by <b>Udreament</b></span></p>
+</main>
+<div class="lb" id="lb" hidden><img id="lbImg" alt=""><button id="lbClose">Close</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+// floor-plan pixel coords (original 1080x720 plan); crop offset 140,40, crop size 805x520
+const CROP = { x: 140, y: 40, w: 805, h: 520 };
+const HALL = [614, 330];  // living-room opening into the hallway
+const ROOMS = [
+  { id: 'living',  name: 'Living room', img: 'pano_living_v2.jpg',  at: [520, 400], look: [470, 230],
+    hots: [{ to: 'kitchen', label: 'Kitchen & dining', p: [535, 262], z: 1.0 },
+           { to: 'primary', label: 'Primary bedroom', p: HALL, z: 1.75 },
+           { to: 'bed2', label: 'Bedroom two', p: HALL, z: 1.35 },
+           { to: 'bed1', label: 'Bedroom three', p: HALL, z: 0.95 }] },
+  { id: 'kitchen', name: 'Kitchen & dining', img: 'pano_kitchen_v2.jpg', at: [590, 255], look: [470, 245],
+    hots: [{ to: 'living', label: 'Living room', p: [515, 430], z: 1.0 },
+           { to: 'bed1', label: 'Bedrooms via hall', p: [600, 340], z: 0.9 }] },
+  { id: 'primary', name: 'Primary bedroom', img: 'pano_primary_v2.jpg', at: [815, 220], look: [925, 222],
+    hots: [{ to: 'living', label: 'Living room', p: [758, 300], z: 1.6 },
+           { to: 'bed2', label: 'Bedroom two', p: [758, 300], z: 1.2 },
+           { to: 'bed1', label: 'Bedroom three', p: [758, 300], z: 0.8 }] },
+  { id: 'bed2',    name: 'Bedroom two',     img: 'pano_bed2_v2.jpg',    at: [810, 430], look: [925, 440],
+    hots: [{ to: 'living', label: 'Living room', p: [765, 368], z: 1.6 },
+           { to: 'primary', label: 'Primary bedroom', p: [765, 368], z: 1.2 },
+           { to: 'bed1', label: 'Bedroom three', p: [765, 368], z: 0.8 }] },
+  { id: 'bed1',    name: 'Bedroom three',   img: 'pano_bed1_v2.jpg',    at: [700, 440], look: [609, 445],
+    hots: [{ to: 'living', label: 'Living room', p: [636, 384], z: 1.6 },
+           { to: 'primary', label: 'Primary bedroom', p: [636, 384], z: 1.2 },
+           { to: 'bed2', label: 'Bedroom two', p: [636, 384], z: 0.8 }] },
+];
+const S = 0.0213, EYE = 1.5;
+
+const el = document.getElementById('pano');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+el.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, 1, 0.1, 100);
+camera.rotation.order = 'YXZ';
+const geo = new THREE.SphereGeometry(10, 64, 40); geo.scale(-1, 1, 1);
+const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+scene.add(new THREE.Mesh(geo, mat));
+const loader = new THREE.TextureLoader();
+const cache = {};
+
+// direction on our sphere for a point at image coords (u, vTop)
+function dirFromUV(u, vt) {
+  const th = vt * Math.PI, ph = 2 * Math.PI * u;
+  return new THREE.Vector3(Math.cos(ph) * Math.sin(th), Math.cos(th), Math.sin(ph) * Math.sin(th));
+}
+// Blender equirect: centre looks north (+Y world), image-left = world-left
+function uvFor(room, px, py, z) {
+  const dx = (px - room.at[0]) * S, dn = -(py - room.at[1]) * S, dz = (z ?? EYE) - EYE;
+  const a = Math.atan2(-dx, dn);
+  const el = Math.atan2(dz, Math.hypot(dx, dn));
+  return [0.5 - a / (2 * Math.PI), 0.5 - el / Math.PI];
+}
+function lookAngles(room, px, py, z) {
+  const d = dirFromUV(...uvFor(room, px, py, z));
+  return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(d.y) };
+}
+
+let yaw = 0, pitch = 0, fov = 75, cur = null;
+const hotsEl = document.getElementById('hots');
+const loadingEl = document.getElementById('loading');
+const nameEl = document.getElementById('roomName');
+
+const fade = document.createElement('div');
+fade.style.cssText = 'position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .28s ease';
+el.appendChild(fade);
+let busy = false;
+function go(id, walk) {
+  const room = ROOMS.find(r => r.id === id); if (!room || room === cur || busy) return;
+  const from = cur;
+  const show = () => {
+    cur = room; nameEl.textContent = room.name;
+    document.querySelectorAll('#dock button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+    document.querySelectorAll('.dot').forEach(b => b.classList.toggle('on', b.dataset.id === id));
+    const apply = t => { mat.map = t; mat.needsUpdate = true; loadingEl.classList.add('gone');
+      let tgt = room.look, z = 1.2;
+      if (from) { const dx = room.at[0] - from.at[0], dy = room.at[1] - from.at[1], L = Math.hypot(dx, dy) || 1;
+        tgt = [room.at[0] + dx / L * 120, room.at[1] + dy / L * 120]; z = EYE; }
+      const la = lookAngles(room, tgt[0], tgt[1], z); yaw = la.yaw; pitch = Math.max(-0.8, Math.min(1.2, la.pitch));
+      buildHots(); fov = 75; fade.style.opacity = 0; setTimeout(() => { busy = false; }, 280); };
+    if (cache[id]) apply(cache[id]);
+    else { loadingEl.classList.remove('gone');
+      loader.load(room.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); cache[id] = t; if (cur === room) apply(t); });
+    }
+    placeDot(room);
+  };
+  if (!from) { show(); return; }
+  busy = true;
+  // step forward: face the exit, push in, fade
+  if (walk) { yaw = walk.yaw; pitch = Math.max(-0.8, Math.min(1.2, walk.pitch)); }
+  const f0 = fov, t0 = performance.now();
+  fade.style.opacity = 0.85;
+  (function push() { const k = Math.min(1, (performance.now() - t0) / 300); fov = f0 - (f0 - 42) * k * k;
+    if (k < 1) requestAnimationFrame(push); else show(); })();
+}
+function dirAngles(v) { const d = v.clone().normalize(); return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.asin(d.y) }; }
+function buildHots() {
+  hotsEl.innerHTML = '';
+  cur.hots.forEach(h => {
+    const b = document.createElement('button'); b.className = 'hot glass'; b.textContent = h.label;
+    b.addEventListener('click', e => { e.stopPropagation(); go(h.to, dirAngles(b._dir)); });
+    b._dir = dirFromUV(...uvFor(cur, h.p[0], h.p[1], h.z)).multiplyScalar(9);
+    hotsEl.appendChild(b);
+  });
+}
+function updateHots() {
+  const w = el.clientWidth, h = el.clientHeight;
+  hotsEl.querySelectorAll('.hot').forEach(b => {
+    const v = b._dir.clone().project(camera);
+    const vis = v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    b.hidden = !vis;
+    if (vis) { b.style.left = (v.x + 1) / 2 * w + 'px'; b.style.top = (1 - v.y) / 2 * h + 'px'; }
+  });
+}
+
+// dock + plan dots
+const dock = document.getElementById('dock'), wrap = document.getElementById('planWrap'), cone = document.getElementById('cone');
+ROOMS.forEach(r => {
+  const b = document.createElement('button'); b.className = 'glass'; b.textContent = r.name; b.dataset.id = r.id;
+  b.addEventListener('click', () => go(r.id)); dock.appendChild(b);
+  const d = document.createElement('button'); d.className = 'dot'; d.dataset.id = r.id; d.setAttribute('aria-label', 'Go to ' + r.name);
+  d.style.left = (r.at[0] - CROP.x) / CROP.w * 100 + '%'; d.style.top = (r.at[1] - CROP.y) / CROP.h * 100 + '%';
+  d.addEventListener('click', () => go(r.id)); wrap.appendChild(d);
+});
+function placeDot(r) { cone.style.left = (r.at[0] - CROP.x) / CROP.w * 100 + '%'; cone.style.top = (r.at[1] - CROP.y) / CROP.h * 100 + '%'; }
+const planBtn = document.getElementById('planBtn'), plan = document.getElementById('plan');
+planBtn.addEventListener('click', () => { const o = plan.classList.toggle('open'); planBtn.setAttribute('aria-expanded', String(o)); });
+
+// drag / pinch / wheel
+const pts = new Map(); let pinch0 = 0, fov0 = 75;
+const hint = document.getElementById('hint'); const hide = () => hint.classList.add('gone'); setTimeout(hide, 6000);
+el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); el.classList.add('drag'); hide();
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0]-b[0], a[1]-b[1]); fov0 = fov; } });
+el.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  const p = pts.get(e.pointerId);
+  if (pts.size === 1) { const k = fov / el.clientHeight * Math.PI / 180;
+    yaw += (e.clientX - p[0]) * k; pitch += (e.clientY - p[1]) * k; pitch = Math.max(-0.8, Math.min(1.2, pitch)); }
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a[0]-b[0], a[1]-b[1]); fov = Math.max(35, Math.min(95, fov0 * pinch0 / d)); }
+});
+let down0 = null;
+el.addEventListener('pointerdown', e => { down0 = pts.size === 1 ? [e.clientX, e.clientY, performance.now()] : null; });
+function walkToward(dir, minDot) {
+  let best = null, bd = minDot;
+  hotsEl.querySelectorAll('.hot').forEach(b => { const d = b._dir.clone().normalize();
+    const flat = new THREE.Vector3(d.x, 0, d.z).normalize(), f2 = new THREE.Vector3(dir.x, 0, dir.z).normalize();
+    const dot = flat.dot(f2); if (dot > bd) { bd = dot; best = b; } });
+  if (best) best.click(); return !!best;
+}
+const up = e => {
+  if (down0 && pts.size === 1 && Math.hypot(e.clientX - down0[0], e.clientY - down0[1]) < 6 && performance.now() - down0[2] < 400) {
+    const r = el.getBoundingClientRect();
+    const v = new THREE.Vector3((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height * 2 - 1), 0.5).unproject(camera).sub(camera.position);
+    walkToward(v, Math.cos(0.6));
+  }
+  down0 = null;
+  pts.delete(e.pointerId); if (!pts.size) el.classList.remove('drag'); };
+el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+el.addEventListener('wheel', e => { e.preventDefault(); fov = Math.max(35, Math.min(95, fov + e.deltaY * 0.04)); }, { passive: false });
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowleft' || k === 'a') yaw += .1;
+  if (k === 'arrowright' || k === 'd') yaw -= .1;
+  if (k === 'arrowup' || k === 'w') { e.preventDefault(); const f = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+    if (!walkToward(f, Math.cos(1.0))) walkToward(f, -1); }
+  if (k === 'arrowdown' || k === 's') { e.preventDefault(); const f = new THREE.Vector3(0, 0, 1).applyEuler(camera.rotation); walkToward(f, Math.cos(1.0)); }
+});
+
+function resize() { const w = el.clientWidth || 1, h = el.clientHeight || 1; renderer.setSize(w, h, false); camera.aspect = w / h; }
+new ResizeObserver(resize).observe(el); resize();
+(function loop() {
+  camera.fov = fov; camera.updateProjectionMatrix(); camera.rotation.set(pitch, yaw, 0);
+  renderer.render(scene, camera); if (cur) updateHots(); requestAnimationFrame(loop);
+})();
+go('living');
+['kitchen', 'primary', 'bed2', 'bed1'].forEach(id => { const r = ROOMS.find(x => x.id === id); loader.load(r.img, t => { t.colorSpace = THREE.SRGBColorSpace; cache[id] = t; }); });
+
+// lightbox
+const lb = document.getElementById('lb'), lbImg = document.getElementById('lbImg');
+document.querySelectorAll('.gallery button').forEach(b => b.addEventListener('click', () => { lbImg.src = b.dataset.src; lbImg.alt = b.querySelector('img').alt; lb.hidden = false; }));
+document.getElementById('lbClose').addEventListener('click', () => { lb.hidden = true; });
+lb.addEventListener('click', e => { if (e.target === lb) lb.hidden = true; });
+addEventListener('keydown', e => { if (e.key === 'Escape') lb.hidden = true; });
+})();
+</script>

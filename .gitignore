@@ -1,0 +1,15 @@
+assets/
+houses/*/
+node_modules/
+kit/pano/models/*.pth
+__pycache__/
+*.tmp
+.DS_Store
+.venv/
+
+# Not for GitHub: client files, media and local tools
+media/
+db/
+houses/
+.tokenmiser/
+*.db
